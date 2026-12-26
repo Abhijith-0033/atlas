@@ -1,0 +1,6 @@
+# 0009: Private notes and the vault
+
+Status: accepted
+Scheme: random 256-bit data key (DEK) encrypts notes with AES-GCM and a fresh IV per write. The DEK is stored only wrapped, under a PBKDF2-SHA256 key from the password (600,000 iterations, random salt, from config) and under an HKDF key from a random 160-bit recovery key. Only wrapped keys and parameters sync (`vault`); only ciphertext syncs (`vaultNotes`). The unwrapped session key is non-extractable and held in memory; it is dropped on Lock, after 5 idle minutes, and on sign-out. Wrong-password attempts are rate limited client-side (5 tries, then 30 s) on top of PBKDF2 cost.
+Distinct from ordinary notes: private notes are a separate entity, so they never appear in the Notes list, search, folders or dashboard counts.
+Limits: no password change or recovery-key rotation yet; two devices creating a vault at once would create two (the oldest wins, the other must be removed); AES-GCM ciphertext is not bound to its record id; private notes have no Trash screen (deletes are soft); attachments, locked folders and biometric unlock are not built. Titles are encrypted with the body, so private notes cannot be searched on the server by design.

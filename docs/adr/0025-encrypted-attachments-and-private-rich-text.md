@@ -1,0 +1,9 @@
+# 0025: Encrypted attachments and rich private notes
+
+Status: accepted
+
+- Private notes now use the same rich editor as ordinary notes. The encrypted payload is `{ title, body, doc, folder }`: `doc` is the ProseMirror document, `body` its plain-text mirror (used for previews and the in-memory palette search), and older plain-text notes open unchanged.
+- Files on a private note are encrypted on the device with the vault key (AES-GCM, fresh IV per file) before anything is stored or uploaded. The file's real name, type and size are encrypted into `encMeta`; the local record and the server row say only "Encrypted file", `application/octet-stream` and the ciphertext size, so the server cannot tell an image from a PDF or read a filename. The bucket accepts `application/octet-stream` for this (migration 0012), and `attachment_meta` carries `enc_meta`. Validation (allowed types and size) runs on the real file before sealing, and the same drawing, audio, camera and picker flows are reused through one component with a `private` switch.
+- Viewing decrypts the metadata and bytes in memory only while the vault is unlocked and revokes object URLs on lock; while locked a file shows no name or content. Removing and renaming a file still confirm; rename rewrites only the encrypted metadata. Files belong to vault notes, so orphan cleanup treats vault-note ids as live.
+- Sync works as for ordinary files (upload in the background, metadata first on other devices, bytes on demand), and the downloaded bytes stay ciphertext until viewed.
+- Limits: approximate file size is visible to the server; the encryption protects content, not the fact that a file exists. Decryption reads the whole file into memory, so the size ceiling matters on phones. Searching inside private files is not possible by design. Private notes still sync, but another device cannot read them until it has the password, recovery key or biometric unlock.
